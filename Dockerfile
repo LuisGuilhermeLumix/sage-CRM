@@ -17,7 +17,13 @@ RUN npm ci --no-audit --no-fund
 
 # Copiar código e buildar
 COPY . .
-RUN npm run build
+
+# As variáveis chegam de um destes dois jeitos: build args ou arquivo .env criado pelo EasyPanel
+# ("Create env file"). Build arg não informado vira variável vazia e esconderia o .env, por isso
+# as vazias são removidas antes. Se nenhuma das duas fontes tiver os valores, o build falha aqui.
+RUN if [ -z "$VITE_SUPABASE_URL" ]; then unset VITE_SUPABASE_URL; fi; \
+    if [ -z "$VITE_SUPABASE_ANON_KEY" ]; then unset VITE_SUPABASE_ANON_KEY; fi; \
+    node scripts/check-env.mjs && npm run build
 
 # ─────────────────────────────────────────────
 # Stage 2 — Runtime (nginx servindo SPA)
